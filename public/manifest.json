@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "short_name": "Pocket n Paper",
+  "name": "Pocket n Paper",
+  "description": "Pocket n Paper: your personal money plan and to-do list.",
+  "icons": [
+    {
+      "src": "logo192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "logo512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    }
+  ],
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#F57C00",
+  "background_color": "#FFF8EF"
+}
