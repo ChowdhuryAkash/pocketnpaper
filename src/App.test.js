@@ -26,7 +26,7 @@ beforeEach(() => {
   window.localStorage.setItem('pocket-local-users-v1', JSON.stringify([{ id: 'test-user', name: 'Alex Morgan' }]));
   window.localStorage.setItem('pocket-active-user-v1', 'test-user');
   window.localStorage.setItem('pocket-finance-v2:test-user', JSON.stringify({
-    income: 58000,
+    income: 64000,
     cycleStartDay: 28,
     allocations: [
       { id: 'expense', name: 'Expense', budget: 18000, icon: 'banknote', categories: [
@@ -234,13 +234,13 @@ function expandTransactionHierarchy() {
   });
 }
 
-test('opens the Money page with the INR income and 28-to-27 cycle plan', () => {
+test('opens the Money page with the saved income and 28-to-27 cycle plan', () => {
   render(<App />);
 
   expect(screen.getByRole('region', { name: /money/i })).toBeInTheDocument();
   const brandLink = screen.getByRole('link', { name: /pocket n paper home/i });
   expect(brandLink.querySelector('.brand-mark img')).toHaveAttribute('src', '/pnp.png');
-  expect(screen.getAllByText('₹58,000').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('₹64,000').length).toBeGreaterThan(0);
   expect(screen.getByText(/28th – 27th/i)).toBeInTheDocument();
   expect(screen.queryByText('Lend')).not.toBeInTheDocument();
   expect(screen.getByRole('tab', { name: /actual expenses/i })).toHaveAttribute('aria-selected', 'true');
@@ -286,7 +286,7 @@ test('shows the profile photo button between Money and To-do and opens the celeb
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
-test('asks only for a name on first use and starts with the default cycle income', () => {
+test('asks only for a name on first use and leaves income unset', () => {
   window.localStorage.clear();
   render(<App />);
 
@@ -305,9 +305,28 @@ test('asks only for a name on first use and starts with the default cycle income
   expect(window.localStorage.getItem('pocket-active-user-v1')).toBeTruthy();
   const activeId = window.localStorage.getItem('pocket-active-user-v1');
   const finance = JSON.parse(window.localStorage.getItem(`pocket-finance-v2:${activeId}`));
-  expect(finance.income).toBe(20000);
+  expect(finance.income).toBeNull();
   expect(finance.incomeOverrides).toEqual({});
+  expect(screen.getByText('Set income in Settings to track your balance.')).toBeInTheDocument();
   expect(finance.allocations).toEqual([]);
+});
+
+test('lets a new profile set its monthly income from an empty field', () => {
+  window.localStorage.clear();
+  render(<App />);
+  fireEvent.change(screen.getByLabelText(/your name/i), { target: { value: 'Jamie Patel' } });
+  fireEvent.click(screen.getByRole('button', { name: /start my money planning/i }));
+
+  const settings = screen.getByRole('heading', { name: 'Settings' }).closest('.settings-sheet');
+  fireEvent.click(within(settings).getByRole('button', { name: /edit monthly income/i }));
+  const incomeInput = screen.getByLabelText(/monthly income \(₹\)/i);
+  expect(incomeInput).toHaveValue(null);
+  fireEvent.change(incomeInput, { target: { value: '47000' } });
+  fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+  const profileId = window.localStorage.getItem('pocket-active-user-v1');
+  expect(JSON.parse(window.localStorage.getItem(`pocket-finance-v2:${profileId}`)).income).toBe(47000);
+  expect(screen.getAllByText('₹47,000').length).toBeGreaterThan(0);
 });
 
 test('lets a returning user start restore without creating a new profile', () => {
@@ -349,7 +368,7 @@ test('keeps new profiles separate and can switch back to another local user', ()
   fireEvent.click(screen.getByRole('button', { name: /save transaction/i }));
   const samId = window.localStorage.getItem('pocket-active-user-v1');
   expect(JSON.parse(window.localStorage.getItem(`pocket-finance-v2:${samId}`))).toMatchObject({
-    income: 20000,
+    income: null,
     incomeOverrides: {},
     transactions: expect.any(Array),
   });
@@ -448,7 +467,7 @@ test('removes income from transaction entry and keeps legacy income history out 
     expect(screen.queryByLabelText('Transaction type')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Money part')).toHaveValue('expense');
     fireEvent.click(screen.getByRole('button', { name: /close/i }));
-    expect(screen.getByText('Cycle income').parentElement).toHaveTextContent('₹58,000');
+    expect(screen.getByText('Cycle income').parentElement).toHaveTextContent('₹64,000');
     expect(screen.getByText('Spent this cycle').parentElement).toHaveTextContent('₹100');
 
     fireEvent.click(screen.getByRole('button', { name: /transaction history/i }));
@@ -659,6 +678,8 @@ test('starts a fresh current cycle at the configured date and keeps older expens
 
 test('colors overspending red and positive unallocated money green', () => {
   const finance = JSON.parse(window.localStorage.getItem('pocket-finance-v2:test-user'));
+  finance.income = 58000;
+  finance.incomePresetMigrationVersion = 1;
   finance.allocations[0].budget = 17000;
   finance.allocations[1].budget = 38000;
   const today = new Date();
@@ -783,19 +804,34 @@ test('reloads saved finance and task records from local storage', () => {
   expect(screen.getByRole('button', { name: /saved task/i })).toBeInTheDocument();
 });
 
-test('upgrades the previous default income to ₹58,000 for saved profiles', () => {
+test('clears legacy preset incomes once while preserving other cycle overrides', () => {
   window.localStorage.setItem('pocket-finance-v2:test-user', JSON.stringify({
     income: 27000,
+    incomeOverrides: {
+      'old-cycle-a': 20000,
+      'old-cycle-b': 58000,
+      'user-cycle': 31000,
+    },
     cycleStartDay: 28,
     allocations: [],
     transactions: [],
   }));
-  render(<App />);
+  const { unmount } = render(<App />);
 
-  expect(screen.getByText('Cycle income').parentElement).toHaveTextContent('₹58,000');
+  const saved = JSON.parse(window.localStorage.getItem('pocket-finance-v2:test-user'));
+  expect(saved.income).toBeNull();
+  expect(saved.incomeOverrides).toEqual({ 'user-cycle': 31000 });
+  expect(saved.incomePresetMigrationVersion).toBe(1);
+  expect(screen.getByText('Cycle income').parentElement).toHaveTextContent('Set income');
   fireEvent.click(screen.getByRole('button', { name: /settings/i }));
-  fireEvent.click(screen.getByRole('button', { name: /edit default monthly income/i }));
-  expect(screen.getByLabelText(/default monthly income \(₹\)/i)).toHaveValue(58000);
+  fireEvent.click(screen.getByRole('button', { name: /edit monthly income/i }));
+  const incomeInput = screen.getByLabelText(/monthly income \(₹\)/i);
+  expect(incomeInput).toHaveValue(null);
+  fireEvent.change(incomeInput, { target: { value: '58000' } });
+  fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+  unmount();
+  render(<App />);
+  expect(JSON.parse(window.localStorage.getItem('pocket-finance-v2:test-user')).income).toBe(58000);
 });
 
 test('deletes a transaction from local storage and keeps it deleted after reload', () => {
@@ -818,7 +854,7 @@ test('deletes a transaction from local storage and keeps it deleted after reload
 
 test('removes saved Lend allocations when loading an existing local profile', () => {
   window.localStorage.setItem('pocket-finance-v2:test-user', JSON.stringify({
-    income: 58000,
+    income: 64000,
     allocations: [
       { id: 'lend', name: 'Lending', budget: 1000 },
       { id: 'old-field', name: 'Lend', budget: 500 },
@@ -862,13 +898,13 @@ test('edits cycle income without changing the default or another cycle', () => {
   expect(screen.getAllByText('₹30,000').length).toBeGreaterThan(0);
   const activeKey = Object.keys(JSON.parse(window.localStorage.getItem('pocket-finance-v2:test-user')).incomeOverrides)[0];
   const storedIncome = JSON.parse(window.localStorage.getItem('pocket-finance-v2:test-user'));
-  expect(storedIncome.income).toBe(58000);
+  expect(storedIncome.income).toBe(64000);
   expect(storedIncome.incomeOverrides[activeKey]).toBe(30000);
 
   const settings = screen.getByRole('heading', { name: 'Settings' }).closest('.settings-sheet');
   fireEvent.click(within(settings).getByRole('button', { name: 'Close' }));
   fireEvent.click(screen.getByRole('tab', { name: /last cycle/i }));
-  expect(screen.getByText('Cycle income').parentElement).toHaveTextContent('₹58,000');
+  expect(screen.getByText('Cycle income').parentElement).toHaveTextContent('₹64,000');
 
   fireEvent.click(screen.getByRole('button', { name: /settings/i }));
   const updatedSettings = screen.getByRole('heading', { name: 'Settings' }).closest('.settings-sheet');
@@ -877,16 +913,16 @@ test('edits cycle income without changing the default or another cycle', () => {
   fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
   const stored = JSON.parse(window.localStorage.getItem('pocket-finance-v2:test-user'));
-  expect(stored.income).toBe(58000);
+  expect(stored.income).toBe(64000);
   expect(stored.allocations.find((item) => item.id === 'expense').budget).toBe(19000);
 });
 
 test('edits the default monthly income independently of cycle overrides', () => {
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: /settings/i }));
-  fireEvent.click(screen.getByRole('button', { name: /edit default monthly income/i }));
-  expect(screen.getByLabelText(/default monthly income \(₹\)/i)).toHaveValue(58000);
-  fireEvent.change(screen.getByLabelText(/default monthly income \(₹\)/i), { target: { value: '52000' } });
+  fireEvent.click(screen.getByRole('button', { name: /edit monthly income/i }));
+  expect(screen.getByLabelText(/monthly income \(₹\)/i)).toHaveValue(64000);
+  fireEvent.change(screen.getByLabelText(/monthly income \(₹\)/i), { target: { value: '52000' } });
   fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
   const stored = JSON.parse(window.localStorage.getItem('pocket-finance-v2:test-user'));

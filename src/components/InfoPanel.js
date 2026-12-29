@@ -11,6 +11,7 @@ export default function InfoPanel({
   remoteBackupFileUrl, onRemoteBackupFileUrlChange, onOpenAnnouncementAdmin, canOpenAnnouncementAdmin,
 }) {
   const swipeHandlers = useSwipeToDismiss(() => setPanel(null), Boolean(panel));
+  const cycleIncome = finance.incomeOverrides?.[cycle.key] ?? finance.income;
   if (!panel) return null;
   return (
       <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPanel(null); }}>
@@ -43,11 +44,11 @@ export default function InfoPanel({
                 />
                 <figcaption>Example only—not saved to your profile. Create your own flow below.</figcaption>
               </figure>
-              <div className="income-setting"><span><strong>Default monthly income</strong><small>Used for cycles without a custom amount</small></span><button className="budget-chip" aria-label="Edit default monthly income" onClick={() => setEditor({ kind: 'defaultIncome', mode: 'edit' })}>{formatRupees(finance.income)} <Pencil size={13} /></button></div>
-              <div className="income-setting"><span><strong>Income for <CycleLabel label={cycle.label} /></strong><small>Override for this cycle only</small></span><button className="budget-chip" aria-label={`Edit income for ${cycle.label}`} onClick={() => setEditor({ kind: 'cycleIncome', mode: 'edit', cycleKey: cycle.key, cycleLabel: cycle.label })}>{formatRupees(finance.incomeOverrides?.[cycle.key] ?? finance.income)} <Pencil size={13} /></button></div>
+              <div className="income-setting"><span><strong>Monthly income</strong><small>Used for cycles without a custom amount</small></span><button className="budget-chip" aria-label="Edit monthly income" onClick={() => setEditor({ kind: 'defaultIncome', mode: 'edit' })}>{finance.income === null ? 'Set income' : formatRupees(finance.income)} <Pencil size={13} /></button></div>
+              <div className="income-setting"><span><strong>Income for <CycleLabel label={cycle.label} /></strong><small>Override for this cycle only</small></span><button className="budget-chip" aria-label={`Edit income for ${cycle.label}`} onClick={() => setEditor({ kind: 'cycleIncome', mode: 'edit', cycleKey: cycle.key, cycleLabel: cycle.label })}>{cycleIncome === null ? 'Set income' : formatRupees(cycleIncome)} <Pencil size={13} /></button></div>
               <BudgetPlanTree
                 allocations={finance.allocations}
-                income={finance.incomeOverrides?.[cycle.key] ?? finance.income}
+                income={cycleIncome}
                 cycleLabel={cycle.label}
                 onEditItem={setEditor}
                 onDeleteItem={deleteSetting}

@@ -1,8 +1,10 @@
 export const FINANCE_STORAGE_KEY = 'pocket-finance-v2';
 export const TASK_STORAGE_KEY = 'pocket-tasks';
+export const INCOME_PRESET_MIGRATION_VERSION = 1;
 export const initialFinance = {
-  income: 20000,
+  income: null,
   incomeOverrides: {},
+  incomePresetMigrationVersion: INCOME_PRESET_MIGRATION_VERSION,
   cycleStartDay: 28,
   allocations: [],
   transactions: [],

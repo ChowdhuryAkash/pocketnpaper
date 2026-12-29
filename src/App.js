@@ -91,7 +91,8 @@ function App() {
     return options;
   }, [currentCycle, currentDate, finance.transactions, finance.cycleStartDay]);
   const cycle = cycleOptions.find((option) => option.id === selectedCycleKey) || currentCycle;
-  const cycleIncome = Number(finance.incomeOverrides?.[cycle.key] ?? finance.income);
+  const cycleIncome = finance.incomeOverrides?.[cycle.key] ?? finance.income;
+  const hasCycleIncome = Number.isInteger(cycleIncome) && cycleIncome >= 0;
   const activeUser = users.find((user) => user.id === activeUserId) || null;
   const lastBackupAt = activeUserId
     ? window.localStorage.getItem(getLastBackupStorageKey(activeUserId))
@@ -243,9 +244,9 @@ function App() {
   const totalSpent = cycleTransactions.reduce((sum, transaction) => (
     transaction.type === 'income' ? sum : sum + Number(transaction.amount)
   ), 0);
-  const incomeRemaining = cycleIncome - totalSpent;
+  const incomeRemaining = hasCycleIncome ? cycleIncome - totalSpent : null;
   const totalBudget = finance.allocations.reduce((sum, allocation) => sum + Number(allocation.budget || 0), 0);
-  const amountToAllocate = cycleIncome - totalBudget;
+  const amountToAllocate = hasCycleIncome ? cycleIncome - totalBudget : null;
   const completedTasks = tasks.filter((task) => task.done).length;
   const selectedAllocationData = finance.allocations.find((allocation) => allocation.id === selectedAllocation);
   const selectedCategories = selectedAllocationData?.categories || [];
@@ -600,6 +601,7 @@ function App() {
             setSelectedCycleKey={setSelectedCycleKey}
             finance={finance}
             cycleIncome={cycleIncome}
+            hasCycleIncome={hasCycleIncome}
             totalSpent={totalSpent}
             incomeRemaining={incomeRemaining}
             getBudgetStatus={getBudgetStatus}

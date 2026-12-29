@@ -5,7 +5,7 @@ import { formatOrdinal, formatRupees } from '../utils/finance';
 
 export default function MoneyPage({
   todayLabel, greeting, greetingName, activeUser, cycle, cycleOptions, setSelectedCycleKey,
-  finance, cycleIncome, totalSpent, incomeRemaining, getBudgetStatus, totalBudget, amountToAllocate,
+  finance, cycleIncome, hasCycleIncome, totalSpent, incomeRemaining, getBudgetStatus, totalBudget, amountToAllocate,
   moneyView, setMoneyView, setPanel, setEditor, cycleTransactions, transactionView, setTransactionView,
   setEditingTransaction, deleteTransaction,
 }) {
@@ -20,17 +20,17 @@ export default function MoneyPage({
               <h2><CycleLabel label={cycle.label} /></h2>
               <p className="cycle-range">{cycle.range} <span>· stored as {cycle.key}</span></p>
               <div className="cycle-totals">
-                <div><span>Cycle income</span><strong>{formatRupees(cycleIncome)}</strong></div>
+                <div><span>Cycle income</span><strong>{hasCycleIncome ? formatRupees(cycleIncome) : 'Set income'}</strong></div>
                 <div><span>Spent this cycle</span><strong>{formatRupees(totalSpent)}</strong></div>
               </div>
-              <div className="progress-track"><span style={{ width: `${cycleIncome > 0 ? Math.min(totalSpent / cycleIncome * 100, 100) : 0}%` }} /></div>
+              {hasCycleIncome && <div className="progress-track"><span style={{ width: `${cycleIncome > 0 ? Math.min(totalSpent / cycleIncome * 100, 100) : 0}%` }} /></div>}
               <div className="balance-footer">
-                {incomeRemaining !== 0 && <span className={`balance-status balance-status-${getBudgetStatus(cycleIncome, totalSpent)} ${incomeRemaining < 0 ? 'budget-over-glow' : ''}`}>
+                {!hasCycleIncome ? <span>Set income in Settings to track your balance.</span> : incomeRemaining !== 0 && <span className={`balance-status balance-status-${getBudgetStatus(cycleIncome, totalSpent)} ${incomeRemaining < 0 ? 'budget-over-glow' : ''}`}>
                   {incomeRemaining < 0
                     ? `−${formatRupees(Math.abs(incomeRemaining))} over-expensed`
                     : `+${formatRupees(incomeRemaining)} remaining`}
                 </span>}
-                <span>of {formatRupees(cycleIncome)}</span>
+                {hasCycleIncome && <span>of {formatRupees(cycleIncome)}</span>}
               </div>
               <svg className="cycle-art" viewBox="0 0 132 112" aria-hidden="true">
                 <circle cx="87" cy="48" r="37" fill="rgba(255,230,167,.18)" />
@@ -53,9 +53,9 @@ export default function MoneyPage({
               ))}
             </div>
 
-            <div className={`allocation-total allocation-${getBudgetStatus(cycleIncome, totalBudget)}`}>
-              <div><span>Planned across your money</span><strong>{formatRupees(totalBudget)} <small>of {formatRupees(cycleIncome)}</small></strong></div>
-              {amountToAllocate !== 0 && <span className={`allocation-remaining allocation-status-${getBudgetStatus(cycleIncome, totalBudget)} ${amountToAllocate < 0 ? 'budget-over-glow' : ''}`}>{amountToAllocate < 0
+            <div className={`allocation-total ${hasCycleIncome ? `allocation-${getBudgetStatus(cycleIncome, totalBudget)}` : 'allocation-unset'}`}>
+              <div><span>Planned across your money</span><strong>{formatRupees(totalBudget)} {hasCycleIncome && <small>of {formatRupees(cycleIncome)}</small>}</strong></div>
+              {!hasCycleIncome ? <span className="allocation-remaining">Set income to compare your plan.</span> : amountToAllocate !== 0 && <span className={`allocation-remaining allocation-status-${getBudgetStatus(cycleIncome, totalBudget)} ${amountToAllocate < 0 ? 'budget-over-glow' : ''}`}>{amountToAllocate < 0
                 ? `−${formatRupees(Math.abs(amountToAllocate))} over-allocated`
                 : `+${formatRupees(amountToAllocate)} unassigned`}</span>}
             </div>

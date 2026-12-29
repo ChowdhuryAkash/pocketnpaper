@@ -29,9 +29,9 @@ The app's records are JSON strings in LocalStorage. The relevant keys are:
 
 The app reads and writes profile data in [`src/App.js`](../src/App.js). The backup code deliberately includes only these keys. The user's Drive URL is stored under `pocket-remote-backup-file-url-v1` in LocalStorage, so it is not copied into the Drive backup. Users on separate devices or browser profiles have separate LocalStorage; their links are not matched by profile name. The last successful sync time is stored under a key scoped to the active profile ID. The shared Apps Script endpoint is configured at build time with the `REACT_APP_BACKUP_SCRIPT_URL` environment variable; individual users do not enter it.
 
-Each profile stores its own finance object under `pocket-finance-v2:<profile-id>`. On first profile creation, Settings opens to guide the user through changing default or cycle-specific income and adding/removing money parts, categories, and subcategories. Categories can belong to any money part. These hierarchy edits are persisted under that profile ID and included in backup/restore. A reminder is shown once the last successful sync is more than 24 hours old.
+Each profile stores its own finance object under `pocket-finance-v2:<profile-id>`. On first profile creation, Settings opens to guide the user through setting monthly or cycle-specific income and adding/removing money parts, categories, and subcategories. Income starts unset, and budget/balance calculations use it only after the user enters an amount. Categories can belong to any money part. These hierarchy edits are persisted under that profile ID and included in backup/restore. A reminder is shown once the last successful sync is more than 24 hours old.
 
-A fresh profile starts with a ₹20,000 default income and an empty `allocations` array. The illustrative setup in Settings is static guidance only; it is never inserted into LocalStorage or a backup.
+A fresh profile starts with `income: null` and an empty `allocations` array. On first load after this change, the old preset income amounts are cleared from saved base income and cycle overrides once; other saved amounts are preserved. The illustrative setup in Settings is static guidance only; it is never inserted into LocalStorage or a backup.
 
 ## 3. What the Drive file contains
 
@@ -47,8 +47,9 @@ The file's text is replaced with JSON in this shape:
     ],
     "pocket-active-user-v1": "profile-id",
     "pocket-finance-v2:profile-id": {
-      "income": 20000,
+      "income": null,
       "incomeOverrides": {},
+      "incomePresetMigrationVersion": 1,
       "cycleStartDay": 28,
       "allocations": [],
       "transactions": []

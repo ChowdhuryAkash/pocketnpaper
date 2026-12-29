@@ -36,7 +36,7 @@ export default function BudgetPlanTree({
 
   return (
     <section className={`monthly-plan-tree ${showsSpending ? 'activity-plan-tree' : ''} ${onEditItem ? 'editable-plan-tree' : ''}`}>
-      <div className="monthly-plan-heading"><span className="plan-art-icon"><Wallet size={16} /></span><span><strong>Cycle estimated plan</strong><small>{cycleLabel ? <><CycleLabel label={cycleLabel} /> · planned, spent, and remaining</> : 'Your budget, in one view'}</small></span><strong>{formatRupees(income)}</strong></div>
+      <div className="monthly-plan-heading"><span className="plan-art-icon"><Wallet size={16} /></span><span><strong>Cycle estimated plan</strong><small>{cycleLabel ? <><CycleLabel label={cycleLabel} /> · planned, spent, and remaining</> : 'Your budget, in one view'}</small></span><strong>{income === null ? 'Set income' : formatRupees(income)}</strong></div>
       {orderedAllocations.map((allocation) => <div className="plan-tree-allocation" key={allocation.id}>
         <div className="plan-tree-row plan-tree-main-row">
           <span className="plan-tree-name plan-tree-allocation-name"><AllocationIcon type={allocation.icon} size={14} />{allocation.name}</span>

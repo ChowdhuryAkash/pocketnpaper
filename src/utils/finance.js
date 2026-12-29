@@ -1,7 +1,10 @@
-import { FINANCE_STORAGE_KEY, initialFinance } from '../data/constants';
+import {
+  FINANCE_STORAGE_KEY,
+  INCOME_PRESET_MIGRATION_VERSION,
+  initialFinance,
+} from '../data/constants';
 
-const PREVIOUS_DEFAULT_INCOME = 27000;
-const DEFAULT_INCOME = 58000;
+const LEGACY_DEFAULT_INCOMES = new Set([20000, 27000, 58000]);
 
 export function getTodayLabel(date) {
   return new Intl.DateTimeFormat('en-IN', {
@@ -67,20 +70,23 @@ export function readUserFinance(userId) {
   const cycleStartDay = Number.isInteger(saved.cycleStartDay) && saved.cycleStartDay >= 1 && saved.cycleStartDay <= 28
     ? saved.cycleStartDay
     : 28;
-  const incomeOverrides = { ...(saved.incomeOverrides || {}) };
-  if (
-    !saved.incomeOverrides
-    && Number.isInteger(saved.income)
-    && saved.income > 0
-    && saved.income !== PREVIOUS_DEFAULT_INCOME
-    && saved.income !== DEFAULT_INCOME
-  ) {
-    incomeOverrides[getCycle(new Date(), cycleStartDay).key] = saved.income;
+  const needsIncomePresetMigration = (saved.incomePresetMigrationVersion || 0) < INCOME_PRESET_MIGRATION_VERSION;
+  let income = Number.isInteger(saved.income) && saved.income >= 0 ? saved.income : null;
+  if (needsIncomePresetMigration && LEGACY_DEFAULT_INCOMES.has(income)) {
+    income = null;
   }
+  const incomeOverrides = Object.fromEntries(
+    Object.entries(saved.incomeOverrides || {}).filter(([, amount]) => (
+      Number.isInteger(amount)
+      && amount >= 0
+      && (!needsIncomePresetMigration || !LEGACY_DEFAULT_INCOMES.has(amount))
+    )),
+  );
   return {
     ...saved,
-    income: DEFAULT_INCOME,
+    income,
     incomeOverrides,
+    incomePresetMigrationVersion: INCOME_PRESET_MIGRATION_VERSION,
     allocations,
     cycleStartDay,
   };

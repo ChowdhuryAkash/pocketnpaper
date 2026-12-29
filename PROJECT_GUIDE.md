@@ -37,7 +37,7 @@ Cycle calculations and date utilities live in `src/utils/finance.js`; the page a
 - Users can add, edit, and remove money parts, then add categories and subcategories beneath them.
 - Categories can be added under any money part.
 - The flow can be different for every local profile.
-- Settings supports a default monthly income, a cycle-specific income override, and a configurable cycle start day.
+- Settings supports user-entered monthly income, a cycle-specific income override, and a configurable cycle start day. Income starts unset; amount-based budget and balance calculations begin after the user enters an amount.
 - The budget tree shows planned amounts, rollups, spending, remaining amounts, unallocated amounts, and over-budget/over-expensed states.
 - Known hierarchy labels have a preferred display order; custom labels follow the existing sorter.
 - Removing a money part leaves existing transactions in history. Its ID is also recorded as a deletion marker so the remote backup merge can keep that top-level deletion.

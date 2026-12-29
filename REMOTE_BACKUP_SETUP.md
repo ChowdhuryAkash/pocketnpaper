@@ -32,7 +32,7 @@ The Drive link is saved in that browser's local storage, not selected by profile
 
 After clearing site data, returning users can select **Already used it? Restore my backup** on the welcome screen, paste their Drive link, and sync without creating a new profile first. The app keeps the welcome gate active until a saved profile is restored; an empty file cannot complete this restore flow.
 
-After creating a profile, Settings opens so the user can customize default monthly income, cycle-specific income, money parts, categories, and subcategories. A new profile starts with only ₹20,000 income; no money parts, categories, or subcategories are prefilled. The example flow shown for an empty plan is guidance only and does not add anything. Each profile's name, unique ID, hierarchy, and records are saved by ID and included in backup/restore. A reminder appears when a recorded successful backup becomes more than 24 hours old.
+After creating a profile, Settings opens so the user can set monthly income or a cycle-specific amount, and customize money parts, categories, and subcategories. Income starts unset; the app uses it for budget and balance calculations only after the user enters an amount. No money parts, categories, or subcategories are prefilled. The example flow shown for an empty plan is guidance only and does not add anything. Each profile's name, unique ID, hierarchy, and records are saved by ID and included in backup/restore. A reminder appears when a recorded successful backup becomes more than 24 hours old.
 
 ## App-wide announcements
 
