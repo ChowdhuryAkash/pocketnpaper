@@ -53,5 +53,5 @@ The app extracts the file ID from that user's Drive URL and sends it to the shar
 - Because this shared script runs as the deploying account, it uses that account's Apps Script/Drive quotas for all users. It is intended for small-scale use; high traffic can hit quotas.
 - Sync requests from different users can arrive concurrently, but the script lock serializes each read/write section across the shared deployment. Heavy traffic can queue or hit Apps Script execution/Drive quotas.
 - Drive URLs are stored only in each user's browser LocalStorage, not in the backup. Clearing site data removes the URL, so that user must paste it again to restore.
-- Deleted money parts are tracked and removed during sync. This requires the current `google-apps-script/Code.gs` to be deployed; with an older script, the app reports that the script needs updating instead of restoring the deleted part.
-- Transactions, tasks, categories, and subcategories still use additive merging, so their deletions can return if they remain in the Drive backup.
+- Deleted money parts and transactions are tracked and removed during sync. This requires the current `google-apps-script/Code.gs` to be deployed; with an older script, the app reports that the script needs updating instead of restoring those deleted records.
+- Tasks, categories, and subcategories still use additive merging, so their deletions can return if they remain in the Drive backup.

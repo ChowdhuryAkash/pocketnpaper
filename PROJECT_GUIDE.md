@@ -139,7 +139,7 @@ Sync works as follows:
 4. The client posts the merged snapshot to Apps Script. Apps Script reads the current file while holding a script lock, merges again with that latest snapshot, and writes the result.
 5. The client reads the file again, verifies expected data, and only then updates LocalStorage and React state.
 
-Top-level money-part deletions use `deletedAllocationIds` markers, which both client and script apply to the merged allocations. Deletions of transactions, tasks, categories, and subcategories do not yet have tombstones; an older remote copy can be merged back. Concurrent edits to the same record can conflict. Use a separate Drive file per user and avoid syncing the same file concurrently from multiple devices when editing the same records.
+Top-level money-part deletions use `deletedAllocationIds` markers, and transaction deletions use `deletedTransactionIds`; both the client and Apps Script apply these markers after merging so an older remote copy cannot restore those records. Task, category, and subcategory deletions do not yet have tombstones; an older remote copy can be merged back. Concurrent edits to the same record can conflict. Use a separate Drive file per user and avoid syncing the same file concurrently from multiple devices when editing the same records.
 
 The script runs as the deploying Google account. For a Drive backup, the requested file must be plain text and shared as **Anyone with the link - Editor**. This makes the file convenient to access but not confidential. The app does not encrypt backup contents.
 

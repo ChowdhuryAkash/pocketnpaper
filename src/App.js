@@ -369,6 +369,10 @@ function App() {
     setFinance((current) => ({
       ...current,
       transactions: current.transactions.filter((item) => item.id !== transactionId),
+      deletedTransactionIds: Array.from(new Set([
+        ...(Array.isArray(current.deletedTransactionIds) ? current.deletedTransactionIds.map(String) : []),
+        String(transactionId),
+      ])),
     }));
   }
 

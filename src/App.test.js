@@ -100,6 +100,27 @@ test('deleted money parts stay deleted when a remote copy still exists', () => {
   expect(merged['pocket-finance-v2:test-user'].deletedAllocationIds).toEqual(['emi', 'reserve']);
 });
 
+test('deleted transactions stay deleted when a remote copy still exists', () => {
+  const merged = mergeBackupStorage({
+    'pocket-finance-v2:test-user': {
+      transactions: [],
+      deletedTransactionIds: ['deleted-transaction'],
+    },
+  }, {
+    'pocket-finance-v2:test-user': {
+      transactions: [
+        { id: 'deleted-transaction', title: 'Old bill', amount: 25 },
+        { id: 'kept-transaction', title: 'Current bill', amount: 50 },
+      ],
+    },
+  });
+
+  expect(merged['pocket-finance-v2:test-user'].transactions).toEqual([
+    { id: 'kept-transaction', title: 'Current bill', amount: 50 },
+  ]);
+  expect(merged['pocket-finance-v2:test-user'].deletedTransactionIds).toEqual(['deleted-transaction']);
+});
+
 test('identifies malformed local backup data without including its contents', () => {
   window.localStorage.setItem('pocket-finance-v2:test-user', '{"income": 10} trailing');
 
@@ -842,14 +863,19 @@ test('deletes a transaction from local storage and keeps it deleted after reload
   fireEvent.change(screen.getByPlaceholderText(/electricity bill/i), { target: { value: 'Remove this bill' } });
   fireEvent.change(screen.getByLabelText(/amount \(₹\)/i), { target: { value: '500' } });
   fireEvent.click(screen.getByRole('button', { name: /save transaction/i }));
+  const savedTransaction = JSON.parse(window.localStorage.getItem('pocket-finance-v2:test-user')).transactions[0];
   expandTransactionHierarchy();
   fireEvent.click(screen.getByRole('button', { name: /delete remove this bill/i }));
   confirmSpy.mockRestore();
 
-  expect(JSON.parse(window.localStorage.getItem('pocket-finance-v2:test-user')).transactions).toHaveLength(0);
+  const deletedFinance = JSON.parse(window.localStorage.getItem('pocket-finance-v2:test-user'));
+  expect(deletedFinance.transactions).toHaveLength(0);
+  expect(deletedFinance.deletedTransactionIds).toContain(savedTransaction.id);
   unmount();
   render(<App />);
   expect(screen.queryByText('Remove this bill')).not.toBeInTheDocument();
+  const reloadedFinance = JSON.parse(window.localStorage.getItem('pocket-finance-v2:test-user'));
+  expect(reloadedFinance.deletedTransactionIds).toContain(savedTransaction.id);
 });
 
 test('removes saved Lend allocations when loading an existing local profile', () => {

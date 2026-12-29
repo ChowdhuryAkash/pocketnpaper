@@ -77,28 +77,51 @@ function mergeValues(localValue, remoteValue) {
   return localValue === undefined ? remoteValue : localValue;
 }
 
-function removeDeletedAllocations(storage) {
+function removeDeletedRecords(storage) {
   const merged = { ...storage };
   Object.keys(merged).forEach((key) => {
     if (!key.startsWith('pocket-finance-v2:')) return;
     const finance = merged[key];
-    if (!finance || !Array.isArray(finance.deletedAllocationIds) || !Array.isArray(finance.allocations)) return;
-    const deletedIds = new Set(finance.deletedAllocationIds.map(String));
-    merged[key] = {
-      ...finance,
-      allocations: finance.allocations.filter((allocation) => !deletedIds.has(String(allocation.id))),
-    };
+    if (!finance) return;
+    const deletedAllocationIds = new Set(
+      Array.isArray(finance.deletedAllocationIds) ? finance.deletedAllocationIds.map(String) : [],
+    );
+    const deletedTransactionIds = new Set(
+      Array.isArray(finance.deletedTransactionIds) ? finance.deletedTransactionIds.map(String) : [],
+    );
+    if (deletedAllocationIds.size === 0 && deletedTransactionIds.size === 0) return;
+    const updatedFinance = { ...finance };
+    if (Array.isArray(finance.allocations)) {
+      updatedFinance.allocations = finance.allocations.filter((allocation) => (
+        !deletedAllocationIds.has(String(allocation.id))
+      ));
+    }
+    if (Array.isArray(finance.transactions)) {
+      updatedFinance.transactions = finance.transactions.filter((transaction) => (
+        !deletedTransactionIds.has(String(transaction.id))
+      ));
+    }
+    merged[key] = updatedFinance;
   });
   return merged;
 }
 
-function hasUnappliedAllocationDeletions(storage) {
+function hasUnappliedDeletions(storage) {
   return Object.keys(storage).some((key) => {
     if (!key.startsWith('pocket-finance-v2:')) return false;
     const finance = storage[key];
-    if (!finance || !Array.isArray(finance.deletedAllocationIds) || !Array.isArray(finance.allocations)) return false;
-    const allocationIds = new Set(finance.allocations.map((allocation) => String(allocation.id)));
-    return finance.deletedAllocationIds.some((id) => allocationIds.has(String(id)));
+    if (!finance) return false;
+    const hasUnappliedAllocationDeletion = Array.isArray(finance.deletedAllocationIds)
+      && Array.isArray(finance.allocations)
+      && finance.deletedAllocationIds.some((id) => (
+        finance.allocations.some((allocation) => String(allocation.id) === String(id))
+      ));
+    const hasUnappliedTransactionDeletion = Array.isArray(finance.deletedTransactionIds)
+      && Array.isArray(finance.transactions)
+      && finance.deletedTransactionIds.some((id) => (
+        finance.transactions.some((transaction) => String(transaction.id) === String(id))
+      ));
+    return hasUnappliedAllocationDeletion || hasUnappliedTransactionDeletion;
   });
 }
 
@@ -126,7 +149,7 @@ export function collectAppStorage(storage) {
 export function mergeBackupStorage(localStorage, remoteStorage) {
   const safeLocal = Object.fromEntries(Object.entries(localStorage).filter(([key]) => isAppDataKey(key)));
   const safeRemote = Object.fromEntries(Object.entries(remoteStorage).filter(([key]) => isAppDataKey(key)));
-  return removeDeletedAllocations(mergeValues(safeLocal, safeRemote));
+  return removeDeletedRecords(mergeValues(safeLocal, safeRemote));
 }
 
 export function assertRestorableBackup(storage) {
@@ -412,8 +435,8 @@ export async function syncRemoteBackup(fileUrl, storage = window.localStorage, {
 
   await postRemoteBackup(endpoint, fileId, backup);
   const verifiedData = await fetchRemoteBackup(endpoint, fileId);
-  if (hasUnappliedAllocationDeletions(verifiedData)) {
-    throw new Error('The backup script needs updating to sync deleted money parts. Update and redeploy Code.gs, then sync again.');
+  if (hasUnappliedDeletions(verifiedData)) {
+    throw new Error('The backup script needs updating to sync deleted money parts or transactions. Update and redeploy Code.gs, then sync again.');
   }
   if (!containsExpectedData(verifiedData, mergedData)) {
     throw new Error('The remote write could not be verified. Local data was left unchanged.');

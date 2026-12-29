@@ -142,21 +142,32 @@ function mergeBackupStorage_(localStorage, remoteStorage) {
       merged[key] = remoteStorage[key];
     }
   });
-  return removeDeletedAllocations_(merged);
+  return removeDeletedRecords_(merged);
 }
 
-function removeDeletedAllocations_(storage) {
+function removeDeletedRecords_(storage) {
   Object.keys(storage).forEach(function (key) {
     if (key.indexOf('pocket-finance-v2:') !== 0) return;
     const finance = storage[key];
-    if (!finance || !Array.isArray(finance.deletedAllocationIds) || !Array.isArray(finance.allocations)) return;
-    const deletedIds = Object.create(null);
-    finance.deletedAllocationIds.forEach(function (id) {
-      deletedIds[String(id)] = true;
-    });
-    finance.allocations = finance.allocations.filter(function (allocation) {
-      return !deletedIds[String(allocation.id)];
-    });
+    if (!finance) return;
+    if (Array.isArray(finance.deletedAllocationIds) && Array.isArray(finance.allocations)) {
+      const deletedAllocationIds = Object.create(null);
+      finance.deletedAllocationIds.forEach(function (id) {
+        deletedAllocationIds[String(id)] = true;
+      });
+      finance.allocations = finance.allocations.filter(function (allocation) {
+        return !deletedAllocationIds[String(allocation.id)];
+      });
+    }
+    if (Array.isArray(finance.deletedTransactionIds) && Array.isArray(finance.transactions)) {
+      const deletedTransactionIds = Object.create(null);
+      finance.deletedTransactionIds.forEach(function (id) {
+        deletedTransactionIds[String(id)] = true;
+      });
+      finance.transactions = finance.transactions.filter(function (transaction) {
+        return !deletedTransactionIds[String(transaction.id)];
+      });
+    }
   });
   return storage;
 }

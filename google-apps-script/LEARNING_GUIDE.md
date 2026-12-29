@@ -89,10 +89,11 @@ The merge helper is `mergeBackupStorage()` in [`src/utils/remoteBackup.js`](../s
 - Nested objects and arrays (for example profiles, transactions, and tasks) use the same rules.
 - Values without IDs are kept once when their JSON values are identical.
 - Deleted money parts are recorded in each profile's `deletedAllocationIds` list. The client and Apps Script remove those IDs from merged allocations so a remote copy cannot restore them.
+- Deleted transactions are recorded in each profile's `deletedTransactionIds` list. The client and Apps Script remove those IDs from merged transactions so a remote copy cannot restore them.
 
-This is still an additive merge for transactions and tasks. If one is deleted on a device but still exists in the remote file, the remote copy can be added back on the next sync. Deletions of categories and subcategories are also not tracked yet.
+This is still an additive merge for tasks. If a task is deleted on a device but still exists in the remote file, the remote copy can be added back on the next sync. Deletions of categories and subcategories are also not tracked yet.
 
-After updating the app, update the Apps Script project with the current [`Code.gs`](./Code.gs) and redeploy it. If the deployed script is outdated, the app detects when a deleted money part returns in the verified response and reports that the script needs updating rather than reloading that item locally.
+After updating the app, update the Apps Script project with the current [`Code.gs`](./Code.gs) and redeploy it. If the deployed script is outdated, the app detects when a deleted money part or transaction returns in the verified response and reports that the script needs updating rather than reloading that item locally.
 
 For the first restore on a newly initialized profile, the app selects the remote active profile when the just-created local profile still has untouched defaults. This makes restored data appear immediately rather than leaving the screen on a blank starter profile.
 
