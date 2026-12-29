@@ -827,11 +827,11 @@ test('clears legacy preset incomes once while preserving other cycle overrides',
   fireEvent.click(screen.getByRole('button', { name: /edit monthly income/i }));
   const incomeInput = screen.getByLabelText(/monthly income \(₹\)/i);
   expect(incomeInput).toHaveValue(null);
-  fireEvent.change(incomeInput, { target: { value: '58000' } });
+  fireEvent.change(incomeInput, { target: { value: '27000' } });
   fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
   unmount();
   render(<App />);
-  expect(JSON.parse(window.localStorage.getItem('pocket-finance-v2:test-user')).income).toBe(58000);
+  expect(JSON.parse(window.localStorage.getItem('pocket-finance-v2:test-user')).income).toBe(27000);
 });
 
 test('deletes a transaction from local storage and keeps it deleted after reload', () => {
@@ -917,7 +917,7 @@ test('edits cycle income without changing the default or another cycle', () => {
   expect(stored.allocations.find((item) => item.id === 'expense').budget).toBe(19000);
 });
 
-test('edits the default monthly income independently of cycle overrides', () => {
+test('edits monthly income independently of cycle overrides', () => {
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: /settings/i }));
   fireEvent.click(screen.getByRole('button', { name: /edit monthly income/i }));
