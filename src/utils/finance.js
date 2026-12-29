@@ -1,5 +1,8 @@
 import { FINANCE_STORAGE_KEY, initialFinance } from '../data/constants';
 
+const PREVIOUS_DEFAULT_INCOME = 27000;
+const DEFAULT_INCOME = 58000;
+
 export function getTodayLabel(date) {
   return new Intl.DateTimeFormat('en-IN', {
     weekday: 'long',
@@ -13,6 +16,49 @@ export function readStoredValue(key, fallback) {
   return saved ? JSON.parse(saved) : fallback;
 }
 
+const hierarchyOrder = {
+  allocation: [
+    ['expense'],
+    ['saving', 'savings'],
+    ['emi'],
+    ['reserve'],
+  ],
+  category: [
+    ['fixed', 'fixedexpense', 'fixedexp'],
+    ['irregular', 'irregularexpense', 'irregularexp'],
+  ],
+  subcategory: [
+    ['pg'],
+    ['food'],
+    ['smoke'],
+    ['grooming'],
+    ['subscription'],
+  ],
+};
+
+function normalizeHierarchyName(value) {
+  return String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+export function sortHierarchyItems(items, level) {
+  const preferredOrder = hierarchyOrder[level];
+  if (!preferredOrder) return [...items];
+
+  const getRank = (item) => {
+    const identifiers = [normalizeHierarchyName(item.id || item.key), normalizeHierarchyName(item.name)];
+    return preferredOrder.findIndex((aliases) => aliases.some((alias) => identifiers.includes(alias)));
+  };
+
+  return [...items].sort((left, right) => {
+    const leftRank = getRank(left);
+    const rightRank = getRank(right);
+    const normalizedLeftRank = leftRank < 0 ? Number.MAX_SAFE_INTEGER : leftRank;
+    const normalizedRightRank = rightRank < 0 ? Number.MAX_SAFE_INTEGER : rightRank;
+    if (normalizedLeftRank !== normalizedRightRank) return normalizedLeftRank - normalizedRightRank;
+    return String(left.name || '').localeCompare(String(right.name || ''));
+  });
+}
+
 export function readUserFinance(userId) {
   const saved = readStoredValue(`${FINANCE_STORAGE_KEY}:${userId}`, initialFinance);
   const allocations = saved.allocations.filter((allocation) => (
@@ -22,12 +68,18 @@ export function readUserFinance(userId) {
     ? saved.cycleStartDay
     : 28;
   const incomeOverrides = { ...(saved.incomeOverrides || {}) };
-  if (!saved.incomeOverrides && Number.isInteger(saved.income) && saved.income > 0 && saved.income !== 27000) {
+  if (
+    !saved.incomeOverrides
+    && Number.isInteger(saved.income)
+    && saved.income > 0
+    && saved.income !== PREVIOUS_DEFAULT_INCOME
+    && saved.income !== DEFAULT_INCOME
+  ) {
     incomeOverrides[getCycle(new Date(), cycleStartDay).key] = saved.income;
   }
   return {
     ...saved,
-    income: 27000,
+    income: DEFAULT_INCOME,
     incomeOverrides,
     allocations,
     cycleStartDay,

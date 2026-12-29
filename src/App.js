@@ -4,6 +4,14 @@ import './App.css';
 import { FINANCE_STORAGE_KEY, TASK_STORAGE_KEY, initialFinance, initialTasks } from './data/constants';
 import { createId, describeCycle, findPreferredItem, getBudgetStatus, getCycle, getDateInputValue, getGreeting, getTodayLabel, getTransactionDate, isAfterToday, parseDateInput, readStoredValue, readUserFinance } from './utils/finance';
 import { TransactionEditor } from './components/FinanceComponents';
+import {
+  clearAnnouncement as clearRemoteAnnouncement,
+  fetchActiveAnnouncement,
+  publishAnnouncement as publishRemoteAnnouncement,
+  REMOTE_BACKUP_ENDPOINT,
+  REMOTE_BACKUP_FILE_URL_KEY,
+  syncRemoteBackup as syncAppRemoteBackup,
+} from './utils/remoteBackup';
 import MoneyPage from './pages/MoneyPage';
 import TasksPage from './pages/TasksPage';
 import AppHeader from './components/AppHeader';
@@ -13,6 +21,15 @@ import InfoPanel from './components/InfoPanel';
 import SettingsEditor from './components/SettingsEditor';
 import ProfileSetup from './components/ProfileSetup';
 import CelebrationModal from './components/CelebrationModal';
+import AnnouncementAdminPanel from './components/AnnouncementAdminPanel';
+import AnnouncementPopup from './components/AnnouncementPopup';
+
+const BACKUP_REMINDER_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const DISMISSED_ANNOUNCEMENT_KEY = 'pocket-dismissed-announcement-v1';
+
+function getLastBackupStorageKey(userId) {
+  return `pocket-remote-backup-last-sync-v1:${userId}`;
+}
 
 function App() {
   const [activeTab, setActiveTab] = useState('money');
@@ -27,6 +44,17 @@ function App() {
     const savedUserId = window.localStorage.getItem('pocket-active-user-v1');
     return savedUserId ? readStoredValue(`${TASK_STORAGE_KEY}:${savedUserId}`, initialTasks) : initialTasks;
   });
+  const [remoteBackupFileUrl, setRemoteBackupFileUrl] = useState(() => window.localStorage.getItem(REMOTE_BACKUP_FILE_URL_KEY) || '');
+  const [backupStatus, setBackupStatus] = useState(null);
+  const [isSyncingBackup, setIsSyncingBackup] = useState(false);
+  const [showBackupReminder, setShowBackupReminder] = useState(false);
+  const [announcement, setAnnouncement] = useState(null);
+  const [announcementAdminProfileId, setAnnouncementAdminProfileId] = useState(null);
+  const [dismissedAnnouncementId, setDismissedAnnouncementId] = useState(
+    () => window.localStorage.getItem(DISMISSED_ANNOUNCEMENT_KEY),
+  );
+  const [announcementCheckError, setAnnouncementCheckError] = useState('');
+  const [showAnnouncementAdmin, setShowAnnouncementAdmin] = useState(false);
   const [panel, setPanel] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -65,10 +93,16 @@ function App() {
   const cycle = cycleOptions.find((option) => option.id === selectedCycleKey) || currentCycle;
   const cycleIncome = Number(finance.incomeOverrides?.[cycle.key] ?? finance.income);
   const activeUser = users.find((user) => user.id === activeUserId) || null;
+  const lastBackupAt = activeUserId
+    ? window.localStorage.getItem(getLastBackupStorageKey(activeUserId))
+    : null;
+  const lastBackupTimestamp = lastBackupAt ? Date.parse(lastBackupAt) : NaN;
   const greetingName = activeUser?.name.trim().split(/\s+/)[0] || '';
   const greeting = getGreeting(currentDate);
   const appNavigationRef = useRef(null);
-  appNavigationRef.current = { activeTab, panel, showForm, showCelebration, editingTransaction, editor, createProfileOpen };
+  appNavigationRef.current = {
+    activeTab, panel, showForm, showCelebration, editingTransaction, editor, createProfileOpen, showAnnouncementAdmin,
+  };
 
   useEffect(() => {
     window.localStorage.setItem('pocket-local-users-v1', JSON.stringify(users));
@@ -81,6 +115,57 @@ function App() {
       window.localStorage.setItem(`${TASK_STORAGE_KEY}:${activeUserId}`, JSON.stringify(tasks));
     }
   }, [finance, tasks, activeUserId]);
+
+  useEffect(() => {
+    if (!activeUserId || !lastBackupAt) {
+      setShowBackupReminder(false);
+      return undefined;
+    }
+
+    const lastBackupTimestampValue = Date.parse(lastBackupAt);
+    if (!Number.isFinite(lastBackupTimestampValue)) {
+      setShowBackupReminder(false);
+      return undefined;
+    }
+
+    const remaining = BACKUP_REMINDER_INTERVAL_MS - (Date.now() - lastBackupTimestampValue);
+    if (remaining <= 0) {
+      setShowBackupReminder(true);
+      return undefined;
+    }
+
+    setShowBackupReminder(false);
+    const timeoutId = window.setTimeout(() => setShowBackupReminder(true), remaining);
+    return () => window.clearTimeout(timeoutId);
+  }, [activeUserId, lastBackupAt]);
+
+  useEffect(() => {
+    if (!REMOTE_BACKUP_ENDPOINT) return undefined;
+    let isMounted = true;
+    const checkAnnouncement = async () => {
+      try {
+        const response = await fetchActiveAnnouncement();
+        if (!isMounted) return;
+        setAnnouncement(response.announcement);
+        setAnnouncementAdminProfileId(response.adminProfileId);
+        setAnnouncementCheckError('');
+      } catch (error) {
+        if (isMounted) setAnnouncementCheckError(error.message || 'Could not check for app announcements.');
+      }
+    };
+    const checkWhenVisible = () => {
+      if (document.visibilityState === 'visible') checkAnnouncement();
+    };
+
+    checkAnnouncement();
+    window.addEventListener('focus', checkAnnouncement);
+    document.addEventListener('visibilitychange', checkWhenVisible);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('focus', checkAnnouncement);
+      document.removeEventListener('visibilitychange', checkWhenVisible);
+    };
+  }, []);
 
   useEffect(() => {
     const refreshCurrentDate = () => {
@@ -113,9 +198,10 @@ function App() {
 
     function handleAppBack(event) {
       const current = appNavigationRef.current;
-      const hasOverlay = current.showCelebration || current.editingTransaction || current.editor || current.showForm || current.createProfileOpen || current.panel;
+      const hasOverlay = current.showAnnouncementAdmin || current.showCelebration || current.editingTransaction || current.editor || current.showForm || current.createProfileOpen || current.panel;
       if (hasOverlay) {
-        if (current.showCelebration) setShowCelebration(false);
+        if (current.showAnnouncementAdmin) setShowAnnouncementAdmin(false);
+        else if (current.showCelebration) setShowCelebration(false);
         else if (current.editingTransaction) setEditingTransaction(null);
         else if (current.editor) setEditor(null);
         else if (current.showForm) setShowForm(false);
@@ -192,7 +278,7 @@ function App() {
     setTasks(initialTasks);
     setProfileName('');
     setCreateProfileOpen(false);
-    setPanel(null);
+    setPanel('settings');
   }
 
   function switchLocalProfile(user) {
@@ -290,7 +376,12 @@ function App() {
     const form = new FormData(event.currentTarget);
     const name = String(form.get('name') || '').trim();
     const budget = Number(form.get('budget'));
-    if ((editor.kind !== 'cycleIncome' && editor.kind !== 'cycle' && !name) || !Number.isInteger(budget) || budget < 0) return;
+    if ((editor.kind !== 'cycleIncome' && editor.kind !== 'defaultIncome' && editor.kind !== 'cycle' && !name) || !Number.isInteger(budget) || budget < 0) return;
+    if (editor.kind === 'defaultIncome') {
+      setFinance((current) => ({ ...current, income: budget }));
+      setEditor(null);
+      return;
+    }
     if (editor.kind === 'cycleIncome') {
       setFinance((current) => ({
         ...current,
@@ -357,9 +448,8 @@ function App() {
         : finance.allocations.find((item) => item.id === allocationId)?.categories?.find((item) => item.id === categoryId)?.subcategories?.find((item) => item.id === subcategoryId)?.name;
     if (!window.confirm(`Remove "${itemName}" and its budget? Existing transactions will remain in history.`)) return;
 
-    setFinance((current) => ({
-      ...current,
-      allocations: kind === 'allocation'
+    setFinance((current) => {
+      const allocations = kind === 'allocation'
         ? current.allocations.filter((item) => item.id !== allocationId)
         : current.allocations.map((allocation) => {
           if (allocation.id !== allocationId) return allocation;
@@ -372,8 +462,14 @@ function App() {
               ? { ...category, subcategories: (category.subcategories || []).filter((item) => item.id !== subcategoryId) }
               : category),
           };
-        }),
-    }));
+        });
+      if (kind !== 'allocation') return { ...current, allocations };
+      return {
+        ...current,
+        allocations,
+        deletedAllocationIds: Array.from(new Set([...(current.deletedAllocationIds || []), allocationId])),
+      };
+    });
   }
 
   function toggleTask(id) {
@@ -386,14 +482,112 @@ function App() {
     setTasks((current) => current.filter((item) => item.id !== id));
   }
 
+  async function syncBackup(fileUrl = remoteBackupFileUrl, requireExistingProfile = false) {
+    if (isSyncingBackup) return;
+    setShowBackupReminder(false);
+    if (!REMOTE_BACKUP_ENDPOINT) {
+      setBackupStatus({ type: 'error', message: 'The app backup endpoint is not configured. Ask the app owner to configure it.' });
+      return;
+    }
+    if (!fileUrl.trim()) {
+      setBackupStatus({ type: 'error', message: 'Add the Google Drive backup file link in Settings before syncing.' });
+      return;
+    }
+
+    setIsSyncingBackup(true);
+    setBackupStatus({ type: 'pending', message: 'Syncing backup…' });
+    try {
+      const localProfileIsFresh = JSON.stringify(finance) === JSON.stringify(initialFinance)
+        && JSON.stringify(tasks) === JSON.stringify(initialTasks);
+      const { storage: mergedStorage, remoteActiveUserId } = await syncAppRemoteBackup(
+        fileUrl.trim(),
+        window.localStorage,
+        { requireExistingProfile },
+      );
+      const savedUsers = mergedStorage['pocket-local-users-v1'] || [];
+      const mergedActiveUserId = mergedStorage['pocket-active-user-v1'] || null;
+      const remoteProfileExists = savedUsers.some((user) => user.id === remoteActiveUserId);
+      const savedActiveUserId = localProfileIsFresh && remoteProfileExists
+        ? remoteActiveUserId
+        : mergedActiveUserId;
+      setUsers(savedUsers);
+      setActiveUserId(savedActiveUserId);
+      if (savedActiveUserId) {
+        setFinance(readUserFinance(savedActiveUserId));
+        setTasks(readStoredValue(`${TASK_STORAGE_KEY}:${savedActiveUserId}`, initialTasks));
+      } else {
+        setFinance(initialFinance);
+        setTasks(initialTasks);
+      }
+      if (savedActiveUserId) {
+        window.localStorage.setItem(getLastBackupStorageKey(savedActiveUserId), new Date().toISOString());
+      }
+      setSelectedCycleKey(null);
+      setBackupStatus({ type: 'success', message: 'Backup synced and local data refreshed.' });
+    } catch (error) {
+      setBackupStatus({ type: 'error', message: error.message || 'Backup sync failed.' });
+    } finally {
+      setIsSyncingBackup(false);
+    }
+  }
+
+  function restoreBackup(fileUrl) {
+    updateRemoteBackupFileUrl(fileUrl);
+    return syncBackup(fileUrl, true);
+  }
+
+  function updateRemoteBackupFileUrl(value) {
+    setRemoteBackupFileUrl(value);
+    window.localStorage.setItem(REMOTE_BACKUP_FILE_URL_KEY, value);
+  }
+
+  function handleBackupReminderAction() {
+    setShowBackupReminder(false);
+    if (remoteBackupFileUrl.trim()) {
+      syncBackup();
+    } else {
+      setPanel('settings');
+    }
+  }
+
+  function dismissAnnouncement() {
+    if (!announcement?.id) return;
+    window.localStorage.setItem(DISMISSED_ANNOUNCEMENT_KEY, announcement.id);
+    setDismissedAnnouncementId(announcement.id);
+  }
+
+  async function publishAppAnnouncement(profileId, token, message) {
+    if (profileId !== activeUserId) throw new Error('Switch to your admin profile before publishing.');
+    const published = await publishRemoteAnnouncement(profileId, token, message);
+    setAnnouncement(published);
+    setAnnouncementCheckError('');
+  }
+
+  async function clearAppAnnouncement(profileId, token, announcementId) {
+    if (profileId !== activeUserId) throw new Error('Switch to your admin profile before clearing the announcement.');
+    await clearRemoteAnnouncement(profileId, token, announcementId);
+    setAnnouncement(null);
+    setAnnouncementCheckError('');
+  }
+
   return (
     <main className="app-shell">
-      <div className="app-screen">
+      <div className="app-screen" inert={!activeUser}>
         <AppHeader
           activeTab={activeTab}
           onOpenHistory={() => setPanel('history')}
           onOpenSettings={() => setPanel('settings')}
+          onSyncBackup={() => syncBackup()}
+          isSyncingBackup={isSyncingBackup}
         />
+        <p className="backup-last-sync">
+          Last backup:{' '}
+          {Number.isFinite(lastBackupTimestamp)
+            ? <time dateTime={lastBackupAt}>{new Date(lastBackupTimestamp).toLocaleString()}</time>
+            : 'Not synced yet'}
+        </p>
+        {backupStatus && <p className={`backup-status backup-status-${backupStatus.type}`} role="status">{backupStatus.message}</p>}
+        {announcementCheckError && <p className="announcement-check-status" role="status">{announcementCheckError}</p>}
 
         {activeTab === 'money' ? (
           <MoneyPage
@@ -475,6 +669,10 @@ function App() {
         setProfileName={setProfileName}
         setCreateProfileOpen={setCreateProfileOpen}
         deleteSetting={deleteSetting}
+        remoteBackupFileUrl={remoteBackupFileUrl}
+        onRemoteBackupFileUrlChange={updateRemoteBackupFileUrl}
+        onOpenAnnouncementAdmin={() => setShowAnnouncementAdmin(true)}
+        canOpenAnnouncementAdmin={activeUserId === announcementAdminProfileId}
       />
       <SettingsEditor editor={editor} finance={finance} onClose={() => setEditor(null)} onSubmit={saveSetting} />
       <ProfileSetup
@@ -483,9 +681,39 @@ function App() {
         profileName={profileName}
         setProfileName={setProfileName}
         onCreate={createLocalProfile}
+        onRestoreBackup={restoreBackup}
+        backupStatus={backupStatus}
+        isSyncingBackup={isSyncingBackup}
         onClose={() => setCreateProfileOpen(false)}
       />
+      {showBackupReminder && activeUser && !panel && !showForm && !editingTransaction && !editor && !createProfileOpen && (
+        <div className="overlay backup-reminder-overlay">
+          <section className="backup-reminder-card" role="dialog" aria-modal="true" aria-labelledby="backup-reminder-title">
+            <p className="eyebrow">BACKUP REMINDER</p>
+            <h2 id="backup-reminder-title">Time to back up</h2>
+            <p>Your last successful backup was over 24 hours ago. Sync to save your latest profile and data to your Drive file.</p>
+            <div className="backup-reminder-actions">
+              <button className="submit-button" type="button" onClick={handleBackupReminderAction}>
+                {remoteBackupFileUrl.trim() ? 'Sync now' : 'Set up backup'}
+              </button>
+              <button className="profile-secondary-button" type="button" onClick={() => setShowBackupReminder(false)}>Later</button>
+            </div>
+          </section>
+        </div>
+      )}
       <CelebrationModal visible={showCelebration} onClose={() => setShowCelebration(false)} />
+      {announcement && announcement.id !== dismissedAnnouncementId && !showAnnouncementAdmin && (
+        <AnnouncementPopup announcement={announcement} onDismiss={dismissAnnouncement} />
+      )}
+      {showAnnouncementAdmin && (
+        <AnnouncementAdminPanel
+          announcement={announcement}
+          activeUserId={activeUserId}
+          onClose={() => setShowAnnouncementAdmin(false)}
+          onPublish={publishAppAnnouncement}
+          onClear={clearAppAnnouncement}
+        />
+      )}
 
       {editingTransaction && <TransactionEditor
         key={editingTransaction.id}

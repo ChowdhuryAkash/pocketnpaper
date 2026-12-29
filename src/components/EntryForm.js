@@ -1,7 +1,7 @@
 import { CalendarDays, ChevronRight, X } from 'lucide-react';
 import { CycleLabel } from './BudgetComponents';
 import useSwipeToDismiss from './useSwipeToDismiss';
-import { findPreferredItem, getCycle, parseDateInput } from '../utils/finance';
+import { findPreferredItem, getCycle, parseDateInput, sortHierarchyItems } from '../utils/finance';
 
 export default function EntryForm({
   open, activeTab, onClose, onSubmit, finance, selectedAllocation, setSelectedAllocation,
@@ -9,6 +9,10 @@ export default function EntryForm({
   selectedTransactionDate, setSelectedTransactionDate, todayDate, transactionDateShortcuts,
 }) {
   const swipeHandlers = useSwipeToDismiss(onClose, open);
+  const orderedAllocations = sortHierarchyItems(finance.allocations, 'allocation');
+  const orderedCategories = sortHierarchyItems(selectedCategories, 'category');
+  const activeCategory = orderedCategories.find((item) => item.id === selectedCategory);
+  const orderedSubcategories = sortHierarchyItems(activeCategory?.subcategories || [], 'subcategory');
   if (!open) return null;
   return (
       <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
@@ -31,14 +35,14 @@ export default function EntryForm({
                 setSelectedAllocation(event.target.value);
                 setSelectedCategory(category?.id || '');
                 setSelectedSubcategory(subcategory?.id || '');
-              }} required><option value="">Choose a money part</option>{finance.allocations.map((allocation) => <option key={allocation.id} value={allocation.id}>{allocation.name}</option>)}</select></label>
-              {selectedCategories.length > 0 && <label className="field-label">Expense category<select value={selectedCategory} onChange={(event) => {
-                const category = selectedCategories.find((item) => item.id === event.target.value);
+              }} required><option value="">Choose a money part</option>{orderedAllocations.map((allocation) => <option key={allocation.id} value={allocation.id}>{allocation.name}</option>)}</select></label>
+              {orderedCategories.length > 0 && <label className="field-label">Expense category<select value={selectedCategory} onChange={(event) => {
+                const category = orderedCategories.find((item) => item.id === event.target.value);
                 const subcategory = findPreferredItem(category?.subcategories || [], 'smoke', 'smoke');
                 setSelectedCategory(event.target.value);
                 setSelectedSubcategory(subcategory?.id || '');
-              }} required><option value="">Choose a category</option>{selectedCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>}
-              {selectedCategories.find((item) => item.id === selectedCategory)?.subcategories?.length > 0 && <label className="field-label">Subcategory<select value={selectedSubcategory} onChange={(event) => setSelectedSubcategory(event.target.value)} required><option value="">Choose a subcategory</option>{selectedCategories.find((item) => item.id === selectedCategory).subcategories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
+              }} required><option value="">Choose a category</option>{orderedCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>}
+              {orderedSubcategories.length > 0 && <label className="field-label">Subcategory<select value={selectedSubcategory} onChange={(event) => setSelectedSubcategory(event.target.value)} required><option value="">Choose a subcategory</option>{orderedSubcategories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
             </>
           ) : <label className="field-label">List<select name="category" defaultValue="Personal">{['Personal', 'Work', 'Wellness', 'Other'].map((item) => <option key={item}>{item}</option>)}</select></label>}
           <button className="submit-button" type="submit">{activeTab === 'money' ? 'Save transaction' : 'Add to my day'} <ChevronRight size={17} /></button>

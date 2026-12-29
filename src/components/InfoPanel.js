@@ -1,5 +1,5 @@
-import { Check, ChevronRight, Clock3, History, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { AllocationIcon, BudgetPlanTree, TransactionBrowser } from './FinanceComponents';
+import { Check, ChevronRight, Clock3, History, Pencil, Plus, X } from 'lucide-react';
+import { BudgetPlanTree, TransactionBrowser } from './FinanceComponents';
 import { CycleLabel } from './BudgetComponents';
 import useSwipeToDismiss from './useSwipeToDismiss';
 import { formatRupees } from '../utils/finance';
@@ -8,6 +8,7 @@ export default function InfoPanel({
   panel, setPanel, transactionView, setTransactionView,
   finance, cycle, setEditingTransaction, deleteTransaction, describeCycle, setEditor, greetingName,
   activeUser, users, activeUserId, switchLocalProfile, setProfileName, setCreateProfileOpen, deleteSetting,
+  remoteBackupFileUrl, onRemoteBackupFileUrlChange, onOpenAnnouncementAdmin, canOpenAnnouncementAdmin,
 }) {
   const swipeHandlers = useSwipeToDismiss(() => setPanel(null), Boolean(panel));
   if (!panel) return null;
@@ -29,42 +30,31 @@ export default function InfoPanel({
             <div className="settings-list">
               <div className="setting-item"><span className="setting-symbol">₹</span><span><strong>Currency</strong><small>Indian Rupee (INR)</small></span></div>
               <div className="setting-item"><span className="setting-symbol"><Clock3 size={17} /></span><span><strong>Money cycle</strong><small>{describeCycle(finance.cycleStartDay)}</small></span><button className="budget-chip" aria-label="Edit money cycle" onClick={() => setEditor({ kind: 'cycle', mode: 'edit' })}>Edit <Pencil size={13} /></button></div>
-              <button className="setting-item setting-action" onClick={() => setPanel('profiles')}><span className="setting-symbol">{greetingName.charAt(0).toUpperCase()}</span><span><strong>Local profile</strong><small>{activeUser?.name} · on this device</small></span><ChevronRight size={17} /></button>
-              <div className="setting-intro"><strong>Income & allocations</strong><small>Set this cycle’s income and plan each rupee. Budgets save automatically.</small></div>
-              <div className="income-setting"><span><strong>Income for <CycleLabel label={cycle.label} /></strong><small>Default {formatRupees(finance.income)} · change for this cycle only</small></span><button className="budget-chip" onClick={() => setEditor({ kind: 'cycleIncome', mode: 'edit', cycleKey: cycle.key, cycleLabel: cycle.label })}>{formatRupees(finance.incomeOverrides?.[cycle.key] ?? finance.income)} <Pencil size={13} /></button></div>
-              <div className="settings-allocation-list">
-                {finance.allocations.map((allocation) => (
-                  <div className="settings-allocation" key={allocation.id}>
-                    <div className="settings-allocation-head">
-                      <span className="setting-symbol"><AllocationIcon type={allocation.icon} size={16} /></span>
-                      <span><strong>{allocation.name}</strong><small>Estimated budget · {formatRupees(allocation.budget)}</small></span>
-                      <button className="mini-icon" aria-label={`Edit ${allocation.name}`} onClick={() => setEditor({ kind: 'allocation', mode: 'edit', allocationId: allocation.id })}><Pencil size={14} /></button>
-                      <button className="mini-icon delete-icon" aria-label={`Remove ${allocation.name}`} onClick={() => deleteSetting({ kind: 'allocation', allocationId: allocation.id })}><Trash2 size={14} /></button>
-                    </div>
-                    {(allocation.categories || []).map((category) => (
-                      <div className="settings-category" key={category.id}>
-                        <div className="settings-category-head">
-                          <span><strong>{category.name}</strong><small>Budget · {formatRupees(category.budget)}</small></span>
-                          <button className="mini-icon" aria-label={`Edit ${category.name}`} onClick={() => setEditor({ kind: 'category', mode: 'edit', allocationId: allocation.id, categoryId: category.id })}><Pencil size={13} /></button>
-                          <button className="mini-icon delete-icon" aria-label={`Remove ${category.name}`} onClick={() => deleteSetting({ kind: 'category', allocationId: allocation.id, categoryId: category.id })}><Trash2 size={13} /></button>
-                        </div>
-                        {(category.subcategories || []).map((subcategory) => (
-                          <div className="settings-subcategory" key={subcategory.id}>
-                            <span>{subcategory.name} <small>{formatRupees(subcategory.budget)}</small></span>
-                            <button className="mini-icon" aria-label={`Edit ${subcategory.name}`} onClick={() => setEditor({ kind: 'subcategory', mode: 'edit', allocationId: allocation.id, categoryId: category.id, subcategoryId: subcategory.id })}><Pencil size={12} /></button>
-                            <button className="mini-icon delete-icon" aria-label={`Remove ${subcategory.name}`} onClick={() => deleteSetting({ kind: 'subcategory', allocationId: allocation.id, categoryId: category.id, subcategoryId: subcategory.id })}><Trash2 size={12} /></button>
-                          </div>
-                        ))}
-                        <button className="inline-add" onClick={() => setEditor({ kind: 'subcategory', mode: 'add', allocationId: allocation.id, categoryId: category.id })}><Plus size={13} /> Add subcategory</button>
-                      </div>
-                    ))}
-                    {allocation.categories && <button className="inline-add category-add" onClick={() => setEditor({ kind: 'category', mode: 'add', allocationId: allocation.id })}><Plus size={13} /> Add expense category</button>}
-                  </div>
-                ))}
-              </div>
-              <button className="add-allocation-button settings-add" onClick={() => setEditor({ kind: 'allocation', mode: 'add' })}><Plus size={15} /> Add a money part</button>
-              <BudgetPlanTree allocations={finance.allocations} income={finance.incomeOverrides?.[cycle.key] ?? finance.income} />
+              <button className="setting-item setting-action" onClick={() => setPanel('profiles')}><span className="setting-symbol">{greetingName.charAt(0).toUpperCase()}</span><span><strong>Local profile</strong><small>{activeUser?.name} · on this device</small><small className="local-profile-id">Profile ID: {activeUserId}</small></span><ChevronRight size={17} /></button>
+              <div className="setting-intro"><strong>Remote backup</strong></div>
+              <label className="field-label remote-backup-field">Google Drive backup file link<input type="url" value={remoteBackupFileUrl} onChange={(event) => onRemoteBackupFileUrlChange(event.target.value)} placeholder="https://drive.google.com/file/d/…/view" autoComplete="url" /></label>
+              <p className="backup-security-note">Your file must allow anyone with its link to edit. Anyone with that link can read or change its backup.</p>
+              <div className="setting-intro"><strong>Money flow</strong><small>Customize income, money parts, categories, and subcategories for this profile.</small></div>
+              <figure className="money-flow-example">
+                <img
+                  className="money-flow-example-image"
+                  src="/money-flow-example.svg"
+                  alt="Illustrative money flow: Income or Salary branches into Expense with Fixed and Irregular categories, EMI, Savings, and Reserve Money. The categories shown are examples only."
+                />
+                <figcaption>Example only—not saved to your profile. Create your own flow below.</figcaption>
+              </figure>
+              <div className="income-setting"><span><strong>Default monthly income</strong><small>Used for cycles without a custom amount</small></span><button className="budget-chip" aria-label="Edit default monthly income" onClick={() => setEditor({ kind: 'defaultIncome', mode: 'edit' })}>{formatRupees(finance.income)} <Pencil size={13} /></button></div>
+              <div className="income-setting"><span><strong>Income for <CycleLabel label={cycle.label} /></strong><small>Override for this cycle only</small></span><button className="budget-chip" aria-label={`Edit income for ${cycle.label}`} onClick={() => setEditor({ kind: 'cycleIncome', mode: 'edit', cycleKey: cycle.key, cycleLabel: cycle.label })}>{formatRupees(finance.incomeOverrides?.[cycle.key] ?? finance.income)} <Pencil size={13} /></button></div>
+              <BudgetPlanTree
+                allocations={finance.allocations}
+                income={finance.incomeOverrides?.[cycle.key] ?? finance.income}
+                cycleLabel={cycle.label}
+                onEditItem={setEditor}
+                onDeleteItem={deleteSetting}
+                onAddItem={setEditor}
+              />
               <p className="local-note">No account needed. Your budgets and transactions stay on this device.</p>
+              {canOpenAnnouncementAdmin && <button className="announcement-admin-launch" type="button" onClick={onOpenAnnouncementAdmin}>Admin · app-wide announcement</button>}
             </div>
           ) : (
             <div className="profile-picker">

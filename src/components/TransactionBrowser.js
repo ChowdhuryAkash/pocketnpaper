@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Banknote, CalendarDays, ChevronDown, ListTodo, Wallet } from 'lucide-react';
 import { BudgetSummary } from './BudgetComponents';
 import TransactionRow from './TransactionRow';
-import { getDateInputValue, getRelativeDateLabel, getTransactionDate } from '../utils/finance';
+import { getDateInputValue, getRelativeDateLabel, getTransactionDate, sortHierarchyItems } from '../utils/finance';
 
 export function TransactionBrowser({ transactions, allocations = [], view, onViewChange, emptyTitle, cycleStartDay = 28, onEdit, onDelete }) {
   const tree = useMemo(() => {
@@ -46,41 +46,33 @@ export function TransactionBrowser({ transactions, allocations = [], view, onVie
       subcategory.entries.push(transaction);
     });
 
-    return Array.from(allocationGroups, ([key, allocation]) => ({
+    const groups = Array.from(allocationGroups, ([key, allocation]) => ({
       key,
       name: allocation.name,
       budget: allocation.budget,
       spent: allocation.spent,
-      categories: Array.from(allocation.categories, ([categoryKey, category]) => ({
+      categories: sortHierarchyItems(Array.from(allocation.categories, ([categoryKey, category]) => ({
         key: categoryKey,
         name: category.name,
         budget: category.budget,
         spent: category.spent,
-        subcategories: Array.from(category.subcategories, ([subcategoryKey, subcategory]) => ({
+        subcategories: sortHierarchyItems(Array.from(category.subcategories, ([subcategoryKey, subcategory]) => ({
           key: subcategoryKey,
           ...subcategory,
-        })),
-      })),
-    })).sort((left, right) => {
-      const leftOrder = allocations.findIndex((allocation) => allocation.id === left.key);
-      const rightOrder = allocations.findIndex((allocation) => allocation.id === right.key);
-      const leftIsExpense = left.key === 'expense' || left.name.trim().toLowerCase() === 'expense';
-      const rightIsExpense = right.key === 'expense' || right.name.trim().toLowerCase() === 'expense';
-      if (leftIsExpense !== rightIsExpense) return leftIsExpense ? -1 : 1;
-      return (leftOrder < 0 ? Number.MAX_SAFE_INTEGER : leftOrder) - (rightOrder < 0 ? Number.MAX_SAFE_INTEGER : rightOrder);
-    });
+        })), 'subcategory'),
+      })), 'category'),
+    }));
+    return sortHierarchyItems(groups, 'allocation');
   }, [transactions, allocations]);
 
   const byDate = useMemo(() => {
     const groups = new Map();
+    const orderedAllocationIds = sortHierarchyItems(allocations, 'allocation').map((allocation) => allocation.id);
     [...transactions].sort((left, right) => {
       const dateOrder = getTransactionDate(right) - getTransactionDate(left);
       if (dateOrder !== 0) return dateOrder;
-      const leftOrder = allocations.findIndex((allocation) => allocation.id === left.allocationId);
-      const rightOrder = allocations.findIndex((allocation) => allocation.id === right.allocationId);
-      const leftIsExpense = left.allocationId === 'expense' || left.allocationName?.trim().toLowerCase() === 'expense';
-      const rightIsExpense = right.allocationId === 'expense' || right.allocationName?.trim().toLowerCase() === 'expense';
-      if (leftIsExpense !== rightIsExpense) return leftIsExpense ? -1 : 1;
+      const leftOrder = orderedAllocationIds.indexOf(left.allocationId);
+      const rightOrder = orderedAllocationIds.indexOf(right.allocationId);
       return (leftOrder < 0 ? Number.MAX_SAFE_INTEGER : leftOrder) - (rightOrder < 0 ? Number.MAX_SAFE_INTEGER : rightOrder);
     }).forEach((transaction) => {
       const date = getTransactionDate(transaction);

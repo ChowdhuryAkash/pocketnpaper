@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="700" viewBox="0 0 360 700" role="img" aria-labelledby="title description">
+  <title id="title">Example money flow</title>
+  <desc id="description">An illustration only, not saved in the app. Income or Salary branches into Expense with Fixed and Irregular groups, EMI, Savings, and Reserve Money.</desc>
+  <rect x="1" y="1" width="358" height="698" rx="18" fill="#fffdf8" stroke="#eee4d6"/>
+  <text x="180" y="25" text-anchor="middle" fill="#9b7450" font-family="Arial,sans-serif" font-size="9" font-weight="700" letter-spacing="1.1">EXAMPLE ONLY - NOT SAVED</text>
+
+  <path d="M180 87v12H27v547" fill="none" stroke="#d7c7b2" stroke-width="2"/>
+  <path d="M27 116h17M27 381h17M27 473h17M27 568h17" fill="none" stroke="#d7c7b2" stroke-width="2"/>
+
+  <rect x="58" y="42" width="244" height="45" rx="13" fill="#355b48"/>
+  <circle cx="78" cy="64.5" r="10" fill="#d9e8d2"/>
+  <path d="M78 58v13m3-10c0-1.6-1-2.5-2.6-2.5h-1.2a2.5 2.5 0 0 0 0 5h1.6a2.5 2.5 0 0 1 0 5h-1.5c-1.7 0-2.8-.9-2.8-2.5" fill="none" stroke="#355b48" stroke-width="1.2" stroke-linecap="round"/>
+  <text x="96" y="62" fill="#fffdf8" font-family="Arial,sans-serif" font-size="13" font-weight="700">Income / Salary</text>
+  <text x="96" y="76" fill="#dce8df" font-family="Arial,sans-serif" font-size="8.5">Your starting amount</text>
+
+  <rect x="44" y="105" width="300" height="250" rx="14" fill="#fff" stroke="#d6e5d8" stroke-width="1.2"/>
+  <rect x="44" y="105" width="300" height="34" rx="14" fill="#eaf3eb"/>
+  <path d="M44 125v14h300v-14" fill="#eaf3eb"/>
+  <text x="60" y="127" fill="#315744" font-family="Arial,sans-serif" font-size="12" font-weight="700">Expense</text>
+
+  <rect x="58" y="148" width="272" height="111" rx="10" fill="#fbfcf8" stroke="#e4eadf"/>
+  <text x="70" y="166" fill="#6c5842" font-family="Arial,sans-serif" font-size="10" font-weight="700">Fixed</text>
+  <rect x="69" y="176" width="120" height="24" rx="8" fill="#f3eadc"/>
+  <rect x="196" y="176" width="122" height="24" rx="8" fill="#f3eadc"/>
+  <rect x="69" y="207" width="77" height="24" rx="8" fill="#f3eadc"/>
+  <rect x="153" y="207" width="77" height="24" rx="8" fill="#f3eadc"/>
+  <rect x="237" y="207" width="81" height="24" rx="8" fill="#f3eadc"/>
+  <text x="129" y="192" text-anchor="middle" fill="#68553f" font-family="Arial,sans-serif" font-size="9">Household</text>
+  <text x="257" y="192" text-anchor="middle" fill="#68553f" font-family="Arial,sans-serif" font-size="9">Grocery</text>
+  <text x="107" y="223" text-anchor="middle" fill="#68553f" font-family="Arial,sans-serif" font-size="9">Smoke</text>
+  <text x="191" y="223" text-anchor="middle" fill="#68553f" font-family="Arial,sans-serif" font-size="9">Bills</text>
+  <text x="277" y="223" text-anchor="middle" fill="#68553f" font-family="Arial,sans-serif" font-size="9">Others</text>
+
+  <rect x="58" y="267" width="272" height="75" rx="10" fill="#fbfcf8" stroke="#e4eadf"/>
+  <text x="70" y="286" fill="#6c5842" font-family="Arial,sans-serif" font-size="10" font-weight="700">Irregular</text>
+  <rect x="69" y="297" width="105" height="25" rx="8" fill="#f3eadc"/>
+  <rect x="181" y="297" width="77" height="25" rx="8" fill="#f3eadc"/>
+  <rect x="265" y="297" width="53" height="25" rx="8" fill="#f3eadc"/>
+  <text x="121.5" y="313" text-anchor="middle" fill="#68553f" font-family="Arial,sans-serif" font-size="8.5">Bike / Travel</text>
+  <text x="219.5" y="313" text-anchor="middle" fill="#68553f" font-family="Arial,sans-serif" font-size="8.5">Shopping</text>
+  <text x="291.5" y="313" text-anchor="middle" fill="#68553f" font-family="Arial,sans-serif" font-size="8">Others</text>
+
+  <rect x="44" y="370" width="300" height="76" rx="14" fill="#fff" stroke="#eadfcf" stroke-width="1.2"/>
+  <rect x="44" y="370" width="300" height="31" rx="14" fill="#fff3df"/>
+  <path d="M44 387v14h300v-14" fill="#fff3df"/>
+  <text x="60" y="391" fill="#8a5929" font-family="Arial,sans-serif" font-size="11" font-weight="700">EMI</text>
+  <rect x="60" y="410" width="112" height="24" rx="8" fill="#f7ead7"/>
+  <rect x="181" y="410" width="112" height="24" rx="8" fill="#f7ead7"/>
+  <text x="116" y="426" text-anchor="middle" fill="#68553f" font-family="Arial,sans-serif" font-size="9">Car</text>
+  <text x="237" y="426" text-anchor="middle" fill="#68553f" font-family="Arial,sans-serif" font-size="9">House</text>
+
+  <rect x="44" y="462" width="300" height="83" rx="14" fill="#fff" stroke="#d9e6da" stroke-width="1.2"/>
+  <rect x="44" y="462" width="300" height="31" rx="14" fill="#edf4e9"/>
+  <path d="M44 479v14h300v-14" fill="#edf4e9"/>
+  <text x="60" y="483" fill="#42694e" font-family="Arial,sans-serif" font-size="11" font-weight="700">Savings</text>
+  <rect x="60" y="502" width="78" height="25" rx="8" fill="#e8f0e2"/>
+  <rect x="147" y="502" width="111" height="25" rx="8" fill="#e8f0e2"/>
+  <rect x="267" y="502" width="61" height="25" rx="8" fill="#e8f0e2"/>
+  <text x="99" y="518" text-anchor="middle" fill="#53664e" font-family="Arial,sans-serif" font-size="9">SIP</text>
+  <text x="202.5" y="518" text-anchor="middle" fill="#53664e" font-family="Arial,sans-serif" font-size="8.5">Post Office</text>
+  <text x="297.5" y="518" text-anchor="middle" fill="#53664e" font-family="Arial,sans-serif" font-size="8">Emergency</text>
+
+  <rect x="44" y="558" width="300" height="83" rx="14" fill="#fff" stroke="#e8ddce" stroke-width="1.2"/>
+  <rect x="44" y="558" width="300" height="31" rx="14" fill="#f7efe5"/>
+  <path d="M44 575v14h300v-14" fill="#f7efe5"/>
+  <text x="60" y="579" fill="#765a3c" font-family="Arial,sans-serif" font-size="11" font-weight="700">Reserve Money</text>
+  <rect x="60" y="598" width="82" height="25" rx="8" fill="#f1e8dc"/>
+  <rect x="151" y="598" width="82" height="25" rx="8" fill="#f1e8dc"/>
+  <rect x="242" y="598" width="76" height="25" rx="8" fill="#f1e8dc"/>
+  <text x="101" y="614" text-anchor="middle" fill="#68553f" font-family="Arial,sans-serif" font-size="9">Tour</text>
+  <text x="192" y="614" text-anchor="middle" fill="#68553f" font-family="Arial,sans-serif" font-size="9">Laptop</text>
+  <text x="280" y="614" text-anchor="middle" fill="#68553f" font-family="Arial,sans-serif" font-size="9">Others</text>
+
+  <text x="180" y="674" text-anchor="middle" fill="#887866" font-family="Arial,sans-serif" font-size="8.5">Create your own money parts, categories, and subcategories.</text>
+</svg>

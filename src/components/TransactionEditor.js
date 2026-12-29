@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import useSwipeToDismiss from './useSwipeToDismiss';
-import { getDateInputValue, getTransactionDate, isAfterToday, parseDateInput } from '../utils/finance';
+import { getDateInputValue, getTransactionDate, isAfterToday, parseDateInput, sortHierarchyItems } from '../utils/finance';
 
 export default function TransactionEditor({ transaction, allocations, onClose, onSave }) {
   const swipeHandlers = useSwipeToDismiss(onClose, Boolean(transaction));
   const [allocationId, setAllocationId] = useState(allocations.some((allocation) => allocation.id === transaction.allocationId)
     ? transaction.allocationId
-    : allocations[0]?.id || '');
+    : sortHierarchyItems(allocations, 'allocation')[0]?.id || '');
   const initialAllocation = allocations.find((allocation) => allocation.id === allocationId);
-  const initialCategoryId = initialAllocation?.categories?.find((category) => category.id === transaction.categoryId)?.id
-    || initialAllocation?.categories?.[0]?.id
+  const initialCategories = sortHierarchyItems(initialAllocation?.categories || [], 'category');
+  const initialCategoryId = initialCategories.find((category) => category.id === transaction.categoryId)?.id
+    || initialCategories[0]?.id
     || '';
   const [categoryId, setCategoryId] = useState(initialCategoryId);
   const initialCategory = initialAllocation?.categories?.find((category) => category.id === initialCategoryId);
@@ -19,9 +20,10 @@ export default function TransactionEditor({ transaction, allocations, onClose, o
     : '');
   const [transactionDate, setTransactionDate] = useState(transaction.transactionDate || getDateInputValue(getTransactionDate(transaction)));
   const allocation = allocations.find((item) => item.id === allocationId);
-  const categories = allocation?.categories || [];
+  const orderedAllocations = sortHierarchyItems(allocations, 'allocation');
+  const categories = sortHierarchyItems(allocation?.categories || [], 'category');
   const category = categories.find((item) => item.id === categoryId);
-  const subcategories = category?.subcategories || [];
+  const subcategories = sortHierarchyItems(category?.subcategories || [], 'subcategory');
   const todayDate = getDateInputValue();
 
   function submitEdit(event) {
@@ -58,9 +60,9 @@ export default function TransactionEditor({ transaction, allocations, onClose, o
         <label className="field-label">Money part<select value={allocationId} onChange={(event) => {
           const next = allocations.find((item) => item.id === event.target.value);
           setAllocationId(event.target.value);
-          setCategoryId(next?.categories?.[0]?.id || '');
+          setCategoryId(sortHierarchyItems(next?.categories || [], 'category')[0]?.id || '');
           setSubcategoryId('');
-        }} required>{allocations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        }} required>{orderedAllocations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         {categories.length > 0 && <label className="field-label">Expense category<select value={categoryId} onChange={(event) => {
           setCategoryId(event.target.value);
           setSubcategoryId('');

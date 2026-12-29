@@ -7,6 +7,7 @@ export function getEditorName(finance, editor) {
 }
 
 export function getEditorBudget(finance, editor) {
+  if (editor.kind === 'defaultIncome') return finance.income;
   if (editor.kind === 'cycleIncome') return finance.incomeOverrides?.[editor.cycleKey] ?? finance.income;
   if (editor.kind === 'cycle') return finance.cycleStartDay || 28;
   if (editor.kind === 'allocation') return editor.mode === 'edit' ? finance.allocations.find((item) => item.id === editor.allocationId)?.budget ?? '' : '';
